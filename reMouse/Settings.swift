@@ -65,6 +65,9 @@ enum SmoothState {
 enum ZoomState {
     static func apply(_ enabled: Bool) {
         ScrollTap.shared.isCommandZoomEnabled = enabled
+        if !enabled {
+            SmoothScroll.shared.endZoom()
+        }
     }
 }
 

@@ -35,6 +35,7 @@ final class ScrollTap {
         guard Self.frontmostBundleID != bundleID else { return }
         Self.frontmostBundleID = bundleID
         SmoothScroll.shared.stop()
+        SmoothScroll.shared.endZoom()
     }
 
     @discardableResult
@@ -66,6 +67,7 @@ final class ScrollTap {
         }
         Self.port = nil
         SmoothScroll.shared.stop()
+        SmoothScroll.shared.endZoom()
     }
 
     private static let handle: CGEventTapCallBack = { _, type, event, _ in
@@ -95,13 +97,15 @@ final class ScrollTap {
             SmoothScroll.shared.stop()
         }
 
-        if ScrollTap.zoom, event.flags.contains(.maskCommand) {
-            let direction = zoomDirection(flipped)
-            if direction != 0 {
-                SmoothScroll.postZoom(direction)
-                return nil
+        if ScrollTap.zoom, event.flags.intersection(SmoothScroll.bypassModifiers) == .maskCommand {
+            let magnification = zoomMagnification(flipped)
+            if magnification != 0 {
+                SmoothScroll.shared.addZoom(magnification, at: event.location)
             }
+            return nil
         }
+
+        SmoothScroll.shared.endZoom()
 
         if shouldSmooth(
             bundleID: ScrollTap.frontmostBundleID,

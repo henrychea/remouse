@@ -15,6 +15,8 @@ struct ScrollPixels: Equatable {
 let pixelsPerNotch = 48.0
 let smoothStepFraction = 0.18
 let smoothStopThreshold = 1.0
+let zoomMagnificationStep = 0.15
+let zoomEaseDuration = 0.10
 
 func invertedDeltas(_ deltas: ScrollDeltas, isContinuous: Bool, enabled: Bool) -> ScrollDeltas {
     guard enabled, !isContinuous else { return deltas }
@@ -56,6 +58,23 @@ func zoomDirection(_ deltas: ScrollDeltas) -> Int {
     if axis > 0 { return 1 }
     if axis < 0 { return -1 }
     return 0
+}
+
+func zoomMagnification(_ deltas: ScrollDeltas, step: Double = zoomMagnificationStep) -> Double {
+    Double(zoomDirection(deltas)) * step
+}
+
+func cubicEaseOut(_ progress: Double) -> Double {
+    let clamped = min(max(progress, 0), 1)
+    let inv = 1 - clamped
+    return 1 - inv * inv * inv
+}
+
+func zoomTarget(remaining: Double, delta: Double) -> Double {
+    if remaining != 0, (remaining > 0) != (delta > 0) {
+        return delta
+    }
+    return remaining + delta
 }
 
 func shouldSmooth(bundleID: String?, excluded: Set<String>, enabled: Bool, hasModifier: Bool = false) -> Bool {
